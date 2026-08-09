@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Police Emergency</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/police"><i class="fa-solid fa-shield-halved"></i> PulsePath Police</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/police"><i class="fa-solid fa-house"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/police/emergency"><i class="fa-solid fa-bell"></i> Emergency</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/police/navigation"><i class="fa-solid fa-map"></i> Navigation</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/police/feedback"><i class="fa-solid fa-comment"></i> Feedback</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Waiting Section -->
+    <div class="px-4 py-5 my-5 text-center" id="waiting-section">
+        <h1 class="display-5 fw-bold text-danger">
+            <i class="fa-solid fa-bell"></i> Emergency Alert
+        </h1>
+        <p class="lead mb-4">Waiting for emergency request from ambulance...</p>
+        <div class="spinner-border text-danger" role="status"></div>
+    </div>
+
+    <!-- Response Section -->
+    <div class="col-md-6 mx-auto mt-3 p-4 border rounded-3 text-center" id="response-section" style="display:none">
+        <h3 class="mb-4">🚑 Ambulance Incoming!</h3>
+        <p class="lead mb-4">Can you clear the route?</p>
+        <div class="d-flex justify-content-center gap-4">
+            <button class="btn btn-success btn-lg px-5 py-4" onclick="sendResponse('yes')" style="font-size: 3rem;">
+                ✅
+            </button>
+            <button class="btn btn-danger btn-lg px-5 py-4" onclick="sendResponse('no')" style="font-size: 3rem;">
+                ❌
+            </button>
+        </div>
+    </div>
+
+    <!-- Confirmation Section -->
+    <div class="col-md-6 mx-auto mt-3 p-4 border rounded-3 text-center" id="confirmation-section" style="display:none">
+        <h3 id="confirmation-text"></h3>
+    </div>
+
+    <script>
+        setInterval(() => {
+            fetch('/check_emergency')
+            .then(response => response.json())
+            .then(data => {
+                if (data.active === true) {
+                    document.getElementById('waiting-section').style.display = 'none';
+                    document.getElementById('response-section').style.display = 'block';
+                }
+            });
+        }, 3000);
+
+        function sendResponse(response) {
+            fetch('/police_response', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ response: response })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('response-section').style.display = 'none';
+                document.getElementById('confirmation-section').style.display = 'block';
+                if (response === 'yes') {
+                    document.getElementById('confirmation-text').innerHTML = '✅ Response sent! Route will be cleared!';
+                    document.getElementById('confirmation-text').style.color = '#90EE90';
+                } else {
+                    document.getElementById('confirmation-text').innerHTML = '❌ Response sent! Route cannot be cleared!';
+                    document.getElementById('confirmation-text').style.color = '#FF6666';
+                }
+            });
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

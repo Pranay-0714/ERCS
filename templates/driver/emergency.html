@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/driver"><i class="fa-solid fa-truck-medical"></i> PulsePath</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/driver"><i class="fa-solid fa-house"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/driver/emergency"><i class="fa-solid fa-bell"></i> Emergency</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/driver/navigation"><i class="fa-solid fa-map"></i> Navigation</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/driver/feedback"><i class="fa-solid fa-comment"></i> Feedback</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="px-4 py-5 my-5 text-center">
+        <h1 class="display-5 fw-bold text-danger">Emergency Mode</h1>
+        <div class="col-lg-6 mx-auto">
+            <p class="lead mb-4">Press the button below to send an emergency request to traffic police.</p>
+            <button type="button" class="btn btn-danger btn-lg px-4" onclick="sendEmergency()">
+                <i class="fa-solid fa-bell"></i> Send Emergency Request
+            </button>
+        </div>
+    </div>
+
+    <div class="col-md-6 mx-auto mt-3 p-4 border rounded-3 text-center">
+        <h3><i class="fa-solid fa-walkie-talkie"></i> Police Response</h3>
+        <p id="response-text" class="lead mt-3">Waiting for police response...</p>
+    </div>
+
+    <script>
+        function sendEmergency() {
+            fetch('/send_emergency', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                alert('Emergency signal sent to police!');
+                checkResponse();
+            });
+        }
+
+        function checkResponse() {
+            setInterval(() => {
+                fetch('/check_response')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.police_response === 'yes') {
+                        document.getElementById('response-text').innerHTML = ' Route Cleared! You can proceed!';
+                        document.getElementById('response-text').style.color = '#90EE90';
+                    } else if (data.police_response === 'no') {
+                        document.getElementById('response-text').innerHTML = ' Route Blocked! Choose another route!';
+                        document.getElementById('response-text').style.color = '#FF6666';
+                    }
+                });
+            }, 3000);
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- YOUR EXISTING JS -->
+<script>
+    function sendEmergency() {
+        fetch('/send_emergency', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            alert('Emergency signal sent to police!');
+            checkResponse();
+        });
+    }
+
+    function checkResponse() {
+        setInterval(() => {
+            fetch('/check_response')
+            .then(response => response.json())
+            .then(data => {
+                if (data.police_response === 'yes') {
+                    document.getElementById('response-text').innerHTML = ' Route Cleared! You can proceed!';
+                    document.getElementById('response-text').style.color = '#90EE90';
+                } else if (data.police_response === 'no') {
+                    document.getElementById('response-text').innerHTML = ' Route Blocked! Choose another route!';
+                    document.getElementById('response-text').style.color = '#FF6666';
+                }
+            });
+        }, 3000);
+    }
+</script>
+
+<!-- ADD THIS BELOW -->
+<script>
+function sendLocation() {
+    navigator.geolocation.getCurrentPosition((pos) => {
+        fetch('/update_location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude
+            })
+        });
+    });
+}
+
+// Start sending location every 3 seconds
+setInterval(sendLocation, 3000);
+</script>
+</body>
+</html>

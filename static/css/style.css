@@ -1,0 +1,114 @@
+/* Green Theme */
+body {
+    background-color: #0d1f0d;
+    color: #63E08A;
+}
+
+/* Navbar */
+.navbar {
+    background-color: #0d1f0d !important;
+    box-shadow: 0 2px 10px rgba(99, 224, 138, 0.3);
+    border-bottom: 1px solid #63E08A;
+}
+
+.navbar-brand, .nav-link {
+    color: #63E08A !important;
+}
+
+.nav-link:hover {
+    color: #ffffff !important;
+    transition: 0.3s;
+}
+
+.nav-link.active {
+    color: #ffffff !important;
+}
+
+/* Boxes/Cards */
+.border {
+    border-color: #63E08A !important;
+}
+
+.bg-body-tertiary {
+    background-color: #132613 !important;
+}
+
+/* Buttons */
+.btn-danger {
+    background-color: #1a5c2a;
+    border: 1px solid #63E08A;
+    color: #63E08A;
+    box-shadow: 0 0 15px rgba(99, 224, 138, 0.4);
+    transition: 0.3s;
+}
+
+.btn-danger:hover {
+    box-shadow: 0 0 25px rgba(99, 224, 138, 0.8);
+    transform: scale(1.05);
+    color: #ffffff;
+}
+
+.btn-success {
+    background-color: #1a5c2a;
+    border: 1px solid #63E08A;
+    color: #63E08A;
+    box-shadow: 0 0 15px rgba(99, 224, 138, 0.4);
+    transition: 0.3s;
+}
+
+.btn-success:hover {
+    box-shadow: 0 0 25px rgba(99, 224, 138, 0.8);
+    transform: scale(1.05);
+    color: #ffffff;
+}
+
+/* Form inputs */
+.form-control {
+    background-color: #132613 !important;
+    border: 1px solid #63E08A !important;
+    color: #63E08A !important;
+}
+
+.form-control::placeholder {
+    color: #aaaaaa !important;
+}
+
+/* Animations */
+.display-5 {
+    animation: fadeInDown 1s ease;
+}
+
+.lead {
+    animation: fadeInUp 1s ease;
+}
+
+@keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glow {
+    0% { box-shadow: 0 0 10px rgba(99, 224, 138, 0.4); }
+    50% { box-shadow: 0 0 30px rgba(99, 224, 138, 0.9); }
+    100% { box-shadow: 0 0 10px rgba(99, 224, 138, 0.4); }
+}
+
+.btn-danger {
+    animation: glow 2s infinite;
+}
+
+/* Text */
+* {
+    color: #63E08A !important;
+}
+
+/* Navbar brand */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}

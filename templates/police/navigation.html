@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Police Navigation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <style>
+        #map {
+            height: 450px;
+            width: 100%;
+            border-radius: 10px;
+            border: 2px solid #63E08A;
+        }
+        .info-card {
+            background-color: #132613 !important;
+            border: 2px solid #63E08A !important;
+            border-radius: 10px;
+        }
+        .leaflet-popup-content-wrapper {
+            background-color: #132613;
+            color: #63E08A;
+            border: 1px solid #63E08A;
+        }
+        .leaflet-popup-tip {
+            background-color: #132613;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/police"><i class="fa-solid fa-shield-halved"></i> PulsePath Police</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/police"><i class="fa-solid fa-house"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/police/emergency"><i class="fa-solid fa-bell"></i> Emergency</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/police/navigation"><i class="fa-solid fa-map"></i> Navigation</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/police/feedback"><i class="fa-solid fa-comment"></i> Feedback</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h2 class="text-center mb-3">
+            <i class="fa-solid fa-map-location-dot"></i> Police Navigation
+        </h2>
+
+        <!-- Status Bar -->
+        <div class="text-center mb-3">
+            <span id="location-status" class="badge" style="background-color:#132613; border:1px solid #63E08A; color:#63E08A; font-size:0.9rem; padding:8px 16px;">
+                <i class="fa-solid fa-satellite-dish"></i> Getting your location...
+            </span>
+        </div>
+
+        <!-- Info Cards -->
+        <div class="row mb-3">
+            <div class="col-md-4 mb-3">
+                <div class="info-card p-3 text-center">
+                    <h6><i class="fa-solid fa-truck-medical"></i> Ambulance Location</h6>
+                    <p id="ambulance-coords" class="mb-0">Fetching...</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="info-card p-3 text-center">
+                    <h6><i class="fa-solid fa-clock"></i> Estimated Arrival</h6>
+                    <p id="eta-text" class="mb-0" style="color:#FFD700; font-size:1.2rem; font-weight:bold;">Calculating...</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="info-card p-3 text-center">
+                    <h6><i class="fa-solid fa-ruler"></i> Distance</h6>
+                    <p id="distance-text" class="mb-0" style="color:#63E08A; font-size:1.2rem; font-weight:bold;">Calculating...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div id="map" class="mb-4"></div>
+
+        <!-- Emergency Status -->
+        <div class="col-md-8 mx-auto p-3 border rounded-3 text-center mb-4" id="emergency-status-box">
+            <h5><i class="fa-solid fa-bell"></i> Emergency Status</h5>
+            <p id="emergency-status-text">Checking...</p>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        let map;
+        let policeMarker;
+        let ambulanceMarker;
+        let routeLine;
+        let policeLat, policeLng;
+
+        function initMap(lat, lng) {
+            map = L.map('map').setView([lat, lng], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Police marker
+            const policeIcon = L.divIcon({
+                html: '<div style="background:#63E08A;border-radius:3px;width:20px;height:20px;border:3px solid white;box-shadow:0 0 10px #63E08A;"></div>',
+                iconSize: [20, 20],
+                className: ''
+            });
+
+            policeMarker = L.marker([lat, lng], {icon: policeIcon})
+                .addTo(map)
+                .bindPopup('<b style="color:#63E08A">Your Location (Police)</b>')
+                .openPopup();
+        }
+
+        // Calculate distance between two coordinates in km
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Calculate ETA assuming ambulance speed 60 km/h
+        function calculateETA(distanceKm) {
+            const speedKmPerHour = 60;
+            const timeHours = distanceKm / speedKmPerHour;
+            const timeMinutes = Math.round(timeHours * 60);
+            if (timeMinutes < 1) return "Less than 1 min";
+            if (timeMinutes === 1) return "1 minute";
+            return timeMinutes + " minutes";
+        }
+
+        function drawRouteLine(lat1, lng1, lat2, lng2) {
+            if (routeLine) map.removeLayer(routeLine);
+            routeLine = L.polyline(
+                [[lat1, lng1], [lat2, lng2]],
+                {color: '#FF6666', weight: 4, dashArray: '10, 5', opacity: 0.8}
+            ).addTo(map);
+            map.fitBounds([[lat1, lng1], [lat2, lng2]], {padding: [50, 50]});
+        }
+
+        // Get police location
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(
+                function(position) {
+                    policeLat = position.coords.latitude;
+                    policeLng = position.coords.longitude;
+
+                    document.getElementById('location-status').innerHTML =
+                        '<i class="fa-solid fa-location-dot"></i> Live Location Active';
+                    document.getElementById('location-status').style.color = '#90EE90';
+
+                    if (!map) {
+                        initMap(policeLat, policeLng);
+                    } else {
+                        policeMarker.setLatLng([policeLat, policeLng]);
+                    }
+
+                    // Send police location to Flask
+                    fetch('/update_police_location', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({lat: policeLat, lng: policeLng})
+                    });
+                },
+                function(error) {
+                    document.getElementById('location-status').innerHTML =
+                        '<i class="fa-solid fa-triangle-exclamation"></i> Location access denied. Enable GPS!';
+                    document.getElementById('location-status').style.color = '#FF6666';
+                    initMap(18.5204, 73.8567);
+                }
+            );
+        }
+
+        // Get ambulance location every 5 seconds
+        setInterval(() => {
+            fetch('/get_driver_location')
+            .then(res => res.json())
+            .then(data => {
+                if (data.lat && data.lng) {
+                    document.getElementById('ambulance-coords').innerHTML =
+                        data.lat.toFixed(4) + ', ' + data.lng.toFixed(4);
+
+                    // Ambulance marker
+                    const ambulanceIcon = L.divIcon({
+                        html: '<div style="background:#FF6666;border-radius:50%;width:20px;height:20px;border:3px solid white;box-shadow:0 0 10px #FF6666;"></div>',
+                        iconSize: [20, 20],
+                        className: ''
+                    });
+
+                    if (ambulanceMarker) {
+                        ambulanceMarker.setLatLng([data.lat, data.lng]);
+                    } else if (map) {
+                        ambulanceMarker = L.marker([data.lat, data.lng], {icon: ambulanceIcon})
+                            .addTo(map)
+                            .bindPopup('<b style="color:#FF6666">Ambulance Location</b>');
+                    }
+
+                    // Calculate distance and ETA
+                    if (policeLat && policeLng) {
+                        const distance = calculateDistance(policeLat, policeLng, data.lat, data.lng);
+                        const eta = calculateETA(distance);
+                        document.getElementById('distance-text').innerHTML =
+                            distance.toFixed(2) + ' km';
+                        document.getElementById('eta-text').innerHTML =
+                            '<i class="fa-solid fa-clock"></i> ' + eta;
+                        drawRouteLine(policeLat, policeLng, data.lat, data.lng);
+                    }
+                } else {
+                    document.getElementById('ambulance-coords').innerHTML =
+                        'Ambulance not sharing location yet';
+                }
+            });
+        }, 5000);
+
+        // Check emergency status
+        setInterval(() => {
+            fetch('/check_emergency')
+            .then(res => res.json())
+            .then(data => {
+                const statusEl = document.getElementById('emergency-status-text');
+                if (data.active) {
+                    statusEl.innerHTML = '🚨 EMERGENCY ACTIVE — Ambulance is on the way!';
+                    statusEl.style.color = '#FF6666';
+                } else {
+                    statusEl.innerHTML = '✅ No active emergency';
+                    statusEl.style.color = '#90EE90';
+                }
+            });
+        }, 3000);
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
